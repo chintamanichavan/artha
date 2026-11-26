@@ -75,12 +75,14 @@ def expected_max_sharpe(n_trials: int, var_sharpe: float = 1.0) -> float:
 
 
 def deflated_sharpe(returns: list[float], n_trials: int = 1,
-                    var_sharpe: float = 1.0) -> dict:
+                    var_sharpe: float = 1.0, periods_a_year: int = 252) -> dict:
     """DSR: probability the observed (per-period) Sharpe exceeds the expected
     max Sharpe of `n_trials` skill-less tries, honoring skew/kurtosis.
     `var_sharpe` is the spread of the trials' per-period Sharpes. Under the
     null of no skill it is about 1/(n-1) (the estimator's own variance);
-    the default of 1.0 sets a far higher bar, which callers here rely on."""
+    the default of 1.0 sets a far higher bar, which callers here rely on.
+    `periods_a_year` only scales the displayed Sharpe: 252 for daily
+    returns, 12 for monthly."""
     r = np.asarray(returns, dtype=float)
     n = len(r)
     if n < 20 or r.std(ddof=1) == 0:
@@ -92,7 +94,7 @@ def deflated_sharpe(returns: list[float], n_trials: int = 1,
     denom = math.sqrt(max(1e-12, 1 - skew * sr + (kurt - 1) / 4 * sr * sr))
     z = (sr - sr0) * math.sqrt(n - 1) / denom
     return {
-        "sharpe": round(sr * math.sqrt(252), 3),          # annualized, for display
+        "sharpe": round(sr * math.sqrt(periods_a_year), 3),  # annualized, for display
         "sharpe_per_period": round(sr, 4),
         "sr_benchmark": round(sr0, 4),                     # expected max of the trials
         "dsr": round(float(sstats.norm.cdf(z)), 4),        # P(true SR > 0)
