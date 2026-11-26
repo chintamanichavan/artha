@@ -89,7 +89,7 @@ def book(data: dict, members: Callable[[str], list[str]], names) -> pd.DataFrame
         r = {s: hold(data, s, entry, exit_) for s in w}
         rows.append({"decided": d.date().isoformat(), "month": nxt.strftime("%Y%m"),
                      "momentum": float(sum(w[s] * r[s] for s in w if not np.isnan(r[s]))),
-                     "n": len(w), "members": len(today)})
+                     "n": len(w), "members": len(today), "positions": w})
     return pd.DataFrame(rows)
 
 

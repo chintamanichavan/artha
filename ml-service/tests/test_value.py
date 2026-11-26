@@ -69,7 +69,7 @@ def test_book_earns_when_cheap_stocks_rise():
     falling = 10 * np.cumprod(np.full(len(DAYS), 0.999))
     f = _filings([("CHEAP", "2019-12-31", "2020-02-01", 300.0), ("DEAR", "2019-12-31", "2020-02-01", 20.0)])
     b = value.book(_data({"CHEAP": rising, "DEAR": falling}), lambda day: ["CHEAP", "DEAR"], Names(), f, _shares)
-    assert list(b.columns) == ["decided", "month", "value", "n", "members"]
+    assert list(b.columns) == ["decided", "month", "value", "n", "members", "positions"]
     assert (b["value"] > 0).all()
     assert b["month"].iloc[0] == "202003"       # first month-end after the first filing
 

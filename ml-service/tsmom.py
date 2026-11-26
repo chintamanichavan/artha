@@ -95,6 +95,8 @@ def book(data: dict[str, pd.DataFrame], cap: float = CAP) -> pd.DataFrame:
                "gross": float(np.mean([abs(weights[s]) for s in held]))}
         for c, rs in by_class.items():
             row[f"tsmom_{c}"] = float(np.mean(rs)) if rs else np.nan
+        # Dollars per $1 of the style's capital: the book is the average.
+        row["positions"] = {s: weights[s] / len(held) for s in held}
         rows.append(row)
     return pd.DataFrame(rows)
 
