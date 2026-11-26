@@ -15,12 +15,11 @@ next month-end, the way the paper book will trade. Returns include
 dividends; excess returns subtract the 4-week T-bill rate.
 """
 
-import duckdb
 import numpy as np
 import pandas as pd
 
 import pit_ingest
-import pricer
+from marketdata import cash, daily_returns, growth, hold, load, month_ends
 
 TARGET = 0.40       # annual volatility per position (MOP eq. 5)
 CAP = 5.0           # most money per position, times the book; fixed before any test
@@ -35,47 +34,7 @@ CLASSES = {
 }
 
 
-# ── Data ────────────────────────────────────────────────────────────────────
-
-def load(symbols: list[str], known_by: str | None = None) -> dict[str, pd.DataFrame]:
-    """Daily open, close and dividend (date x symbol), one row per day from
-    the latest download known by `known_by`, and the daily T-bill rate."""
-    conn = duckdb.connect()
-    for table in ("prices_eod", "corporate_actions", "macro"):
-        pricer._store(conn, table)
-    marks = ",".join("?" * len(symbols))
-    cutoff = known_by or "9999-12-31"
-    px = conn.execute(f"""
-        SELECT symbol, date, open, close FROM (
-          SELECT *, ROW_NUMBER() OVER (PARTITION BY symbol, date ORDER BY ingested_at DESC) rn
-          FROM prices_eod WHERE symbol IN ({marks}) AND ingested_at <= CAST(? AS TIMESTAMPTZ))
-        WHERE rn = 1""", [*symbols, cutoff]).df()
-    dv = conn.execute(f"""
-        SELECT symbol, date, value FROM (
-          SELECT *, ROW_NUMBER() OVER (PARTITION BY symbol, date ORDER BY ingested_at DESC) rn
-          FROM corporate_actions WHERE kind = 'dividend' AND symbol IN ({marks})
-            AND ingested_at <= CAST(? AS TIMESTAMPTZ))
-        WHERE rn = 1""", [*symbols, cutoff]).df()
-    tb = conn.execute("""
-        SELECT date, value FROM (
-          SELECT *, ROW_NUMBER() OVER (PARTITION BY date ORDER BY ingested_at DESC) rn
-          FROM macro WHERE series = 'DTB4WK' AND ingested_at <= CAST(? AS TIMESTAMPTZ))
-        WHERE rn = 1""", [cutoff]).df()
-    close = px.pivot(index="date", columns="symbol", values="close").sort_index()
-    return {
-        "open": px.pivot(index="date", columns="symbol", values="open").reindex_like(close),
-        "close": close,
-        "dividend": (dv.pivot(index="date", columns="symbol", values="value")
-                     .reindex(index=close.index, columns=close.columns).fillna(0.0)),
-        "tbill": tb.set_index("date")["value"].sort_index() / 100,
-    }
-
-
 # ── The maths ───────────────────────────────────────────────────────────────
-
-def daily_returns(close: pd.DataFrame, dividend: pd.DataFrame) -> pd.DataFrame:
-    """Close-to-close total return, the dividend counted on its ex-date."""
-    return (close + dividend) / close.shift(1) - 1
 
 
 def volatility(returns: pd.DataFrame) -> pd.DataFrame:
@@ -84,48 +43,22 @@ def volatility(returns: pd.DataFrame) -> pd.DataFrame:
     return np.sqrt(DAYS * returns.ewm(com=COM, min_periods=COM).var(bias=True))
 
 
-def cash(tbill: pd.Series, start: pd.Timestamp, end: pd.Timestamp) -> float:
-    """The T-bill return from start to end: the average annual rate over
-    the span times its length in years."""
-    rate = tbill[(tbill.index > start) & (tbill.index <= end)].mean()
-    if np.isnan(rate):
-        rate = tbill[tbill.index <= end].iloc[-1] if (tbill.index <= end).any() else 0.0
-    return float(rate) * (end - start).days / 365
-
-
-def month_ends(index: pd.DatetimeIndex) -> list[pd.Timestamp]:
-    """The last trading day of each month in the index."""
-    s = pd.Series(index, index=index)
-    return list(s.groupby([index.year, index.month]).max())
-
-
 def decide(data: dict[str, pd.DataFrame], past: pd.Timestamp, d: pd.Timestamp,
            cap: float = CAP) -> dict[str, float]:
     """symbol -> position at month-end d, as a multiple of the book: the sign
     of the excess total return from past to d, sized to TARGET volatility
     and capped. Uses closes, dividends and T-bills up to d only."""
     close, div = data["close"].loc[:d], data["dividend"].loc[:d]
-    daily = daily_returns(close, div)
-    sigma = volatility(daily).iloc[-1]
-    growth = (1 + daily.fillna(0)).cumprod().where(close.notna())  # total-return index
+    sigma = volatility(daily_returns(close, div)).iloc[-1]
+    index = growth(close, div)
     rf = cash(data["tbill"], past, d)
     out = {}
     for s in close.columns:
-        g0, g1, v = growth.at[past, s], growth.at[d, s], sigma[s]
+        g0, g1, v = index.at[past, s], index.at[d, s], sigma[s]
         if np.isnan(g0) or np.isnan(g1) or np.isnan(v) or v <= 0:
             continue
         out[s] = float(np.sign(g1 / g0 - 1 - rf) * min(TARGET / v, cap))
     return out
-
-
-def hold(data: dict[str, pd.DataFrame], s: str, entry: pd.Timestamp,
-         exit_: pd.Timestamp) -> float:
-    """Total return of buying s at the open of entry and selling at the open
-    of exit_: the price change plus dividends with ex-dates in (entry, exit_]
-    (an owner at the close before the ex-date is paid)."""
-    opn, div = data["open"][s], data["dividend"][s]
-    paid = div[(div.index > entry) & (div.index <= exit_)].sum()
-    return float((opn[exit_] + paid) / opn[entry] - 1)
 
 
 def book(data: dict[str, pd.DataFrame], cap: float = CAP) -> pd.DataFrame:

@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import marketdata
 import tsmom
 
 
@@ -64,7 +65,7 @@ def test_hold_counts_dividends_after_entry_up_to_exit():
     data = _data({"A": np.full(5, 100.0)}, days,
                  dividends={("A", days[0]): 9.0, ("A", days[2]): 1.0, ("A", days[4]): 2.0})
     # Bought at the open of days[0]: that day's dividend went to the seller.
-    assert tsmom.hold(data, "A", days[0], days[4]) == pytest.approx(0.03)
+    assert marketdata.hold(data, "A", days[0], days[4]) == pytest.approx(0.03)
 
 
 def test_book_averages_positions_and_reports_each_class():
