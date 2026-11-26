@@ -11,6 +11,7 @@ import ThemeToggle from '@/components/ThemeToggle'
 const NAV_ITEMS: { href: string; label: string }[] = [
   { href: '/companies', label: 'Companies' },
   { href: '/smallcaps', label: 'Small caps' },
+  { href: '/factors', label: 'Factors' },
   { href: '/portfolio', label: 'Portfolio' },
   { href: '/odds',    label: 'Odds' },
   { href: '/lab',     label: 'Research' },

@@ -1,0 +1,9 @@
+[Unit]
+Description=Factor book run on the 1st to 5th of each month at 07:30 local (before the open)
+
+[Timer]
+OnCalendar=*-*-01..05 07:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

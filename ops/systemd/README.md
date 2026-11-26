@@ -63,3 +63,17 @@ month's list to `ml-service/record/screen/` and commit it. Installed as copies:
 
     cp ops/systemd/artha-smallcaps.* ~/.config/systemd/user/
     systemctl --user daemon-reload && systemctl --user enable --now artha-smallcaps.timer
+
+## Not yet installed: the factor book
+
+`artha-paperbook.service` + `artha-paperbook.timer` run `ml-service/paperbook.py`
+on the 1st to 5th of each month at 07:30, before the open. Each run refreshes
+full price histories (dividends included), records the latest month-end's
+decision if it is not on record yet, records results for months now earned,
+commits those record files under `ml-service/record/factors/`, and rebuilds the
+summary the Factors page reads. Re-running is harmless: a record file is never
+rewritten. It commits to the checked-out branch, so install it only with
+master checked out:
+
+    cp ops/systemd/artha-paperbook.* ~/.config/systemd/user/
+    systemctl --user daemon-reload && systemctl --user enable --now artha-paperbook.timer

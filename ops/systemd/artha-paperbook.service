@@ -1,0 +1,10 @@
+[Unit]
+Description=Artha factor book: refresh prices, record the month's decision and results, rebuild the summary
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/code/artha/ml-service
+ExecStart=%h/code/artha/ml-service/.venv/bin/python -W ignore paperbook.py
+TimeoutStartSec=5400

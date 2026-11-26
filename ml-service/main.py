@@ -1,4 +1,5 @@
 import asyncio
+import json
 import time
 from contextlib import asynccontextmanager
 
@@ -22,6 +23,7 @@ import portfolio
 import replay
 import scorecard
 import smallcaps
+import paperbook
 import timing
 import tracker
 import universe
@@ -278,6 +280,15 @@ def tracker_record():
     out = tracker.record()
     _data_cache["tracker"] = (time.time(), out)
     return out
+
+
+@app.get("/factors")
+def factors_summary():
+    """The factor book: gates, style tracking, the combined book, the live
+    decision and the forward record (written by paperbook.py)."""
+    if not paperbook.SUMMARY.exists():
+        raise HTTPException(status_code=404, detail="no summary yet: run paperbook.py")
+    return json.loads(paperbook.SUMMARY.read_text())
 
 
 @app.get("/smallcaps")
