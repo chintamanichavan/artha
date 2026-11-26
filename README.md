@@ -2,7 +2,7 @@
 
 Artha prices the S&P 500's businesses from their SEC filings and tests,
 against free public data, which company traits have paid over the long run.
-It has five pages:
+It has seven pages:
 
 | Page | What it shows |
 |---|---|
@@ -10,6 +10,8 @@ It has five pages:
 | Portfolio | The research workspace's watchlist against live prices, the target allocation, the replay of the return rule and the timing test |
 | Odds | The allocation priced as a distribution: the odds of reaching 15% or 20% a year over 5, 10 and 15 years |
 | Proof | Whether any of it has worked: the live forward record, sixty years of survivor-free evidence from Ken French's data library, and every backtest with its caveats |
+| Small caps | The monthly small-company screen, with the 10-month trend rule and what to do now |
+| Factors | A three-style factor book (trend, momentum, value): each style against its published AQR or French twin, the combined book before and after costs, and its forward paper record |
 | Lab | A statistical dossier for any security (reached from Portfolio) |
 
 ## Data
@@ -28,6 +30,9 @@ store (`ml-service/pit.py`), read through DuckDB.
 - `proof.py`, `forecast.py`, `beyond.py` — the backtests, with their caveats
 - `tracker.py` — the live record: monthly snapshots, committed to `ml-service/record/`
 - `odds.py` — the allocation priced as a distribution
+- `tsmom.py`, `momentum.py`, `value.py` — the factor styles; `bab.py`, `quality.py` failed their gates and stay out
+- `combine.py` — the styles weighted, netted, and charged costs and financing
+- `paperbook.py` — the factor book's forward record, committed to `ml-service/record/factors/`
 - `pit_ingest.py` — the nightly ingest
 
 ## Run
