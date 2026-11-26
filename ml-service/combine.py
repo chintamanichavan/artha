@@ -124,7 +124,7 @@ def book(styles: dict[str, pd.DataFrame], vol: dict, adv: dict, etfs: set[str],
         gross_ret = lev * sum(w[n] * ret.at[month, n] for n in w)
         financing = (LONG_SPREAD * long + BORROW_FEE * short) / 12
         day = decided[month]
-        row = {"month": month, "styles": "+".join(sorted(w)), "leverage": lev,
+        row = {"month": month, "decided": day, "styles": "+".join(sorted(w)), "leverage": lev,
                "long": long, "short": short, "turnover": sum(abs(v) for v in change.values()),
                "gross_return": gross_ret, "financing": financing,
                "weights": dict(w), "positions": x}
@@ -164,15 +164,21 @@ def inputs(symbols: list[str], days: list[str], known_by: str | None = None) -> 
     return vol, adv
 
 
-def run(known_by: str | None = None) -> pd.DataFrame:
-    """The book over the styles that passed their gates."""
+def styles(known_by: str | None = None) -> dict[str, pd.DataFrame]:
+    """The books of the styles that passed their gates."""
     import momentum
-    import pit_ingest
     import tsmom
     import value
 
-    styles = {"tsmom": tsmom.run(known_by), "momentum": momentum.run(known_by), "value": value.run(known_by)}
-    symbols = sorted({s for b in styles.values() for p in b["positions"] for s in p})
-    days = sorted({d for b in styles.values() for d in b["decided"]})
+    return {"tsmom": tsmom.run(known_by), "momentum": momentum.run(known_by), "value": value.run(known_by)}
+
+
+def run(known_by: str | None = None, books: dict[str, pd.DataFrame] | None = None) -> pd.DataFrame:
+    """The book over the styles that passed their gates."""
+    import pit_ingest
+
+    books = books or styles(known_by)
+    symbols = sorted({s for b in books.values() for p in b["positions"] for s in p})
+    days = sorted({d for b in books.values() for d in b["decided"]})
     vol, adv = inputs(symbols, days, known_by)
-    return book(styles, vol, adv, set(pit_ingest.TREND_ETFS))
+    return book(books, vol, adv, set(pit_ingest.TREND_ETFS))
