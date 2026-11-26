@@ -226,7 +226,7 @@ async def collect(tickers: list[str] | None = None, batch: int = 50,
 
 # ── Reading the record as it was known ──────────────────────────────────────
 
-def annual(conn, as_of: str, tickers: list[str]) -> pd.DataFrame:
+def annual(conn, as_of: str, tickers: list[str], known_by: str | None = None) -> pd.DataFrame:
     """Fiscal-year figures known on `as_of`: one row per (ticker, fiscal year
     end), one column per measure in TAGS. A flow counts only over a ~1-year
     period. Each figure is the one FIRST filed: later filings restate for
@@ -247,9 +247,10 @@ def annual(conn, as_of: str, tickers: list[str]) -> pd.DataFrame:
             AND symbol IN ({','.join('?' * len(tickers))})
         ) WHERE rn = 1
     """
-    # ingested_at is not a look-ahead guard here: the scorecard backfills
-    # history today, and filed_at is what dates a figure.
-    raw = conn.execute(q, [as_of, "9999-12-31", *sorted(ALL_TAGS), *tickers]).df()
+    # ingested_at is not a look-ahead guard for backtests: the scorecard
+    # backfills history today, and filed_at is what dates a figure. A live
+    # decision passes known_by, so it can be rebuilt from what was stored.
+    raw = conn.execute(q, [as_of, known_by or "9999-12-31", *sorted(ALL_TAGS), *tickers]).df()
     if raw.empty:
         return pd.DataFrame()
     # A fixed row order: ties above (one filing, two values) and two years

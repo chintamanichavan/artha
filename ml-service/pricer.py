@@ -224,22 +224,25 @@ def checked_shares(reported: float, same_period: pd.DataFrame) -> float:
     return float(reported) if 0.8 <= implied / reported <= 1.25 else float(implied)
 
 
-def market_values(as_of: str, tickers: list[str]) -> dict[str, dict]:
+def market_values(as_of: str, tickers: list[str], known_by: str | None = None) -> dict[str, dict]:
     """ticker -> {price, date, shares, market_value} on the last trading day
     on or before `as_of` (within ten days). Prices are stored adjusted for
     every split since, so the share count is carried into those units by
-    the splits after the filing that reported it."""
+    the splits after the filing that reported it. With known_by (a
+    timestamp), only rows ingested by then are read."""
     conn = duckdb.connect()
     for table in ("prices_eod", "fundamentals", "corporate_actions"):
         _store(conn, table)
     marks = ",".join("?" * len(tickers))
+    cutoff = known_by or "9999-12-31"
     px = conn.execute(f"""
         SELECT symbol, date, close FROM (
           SELECT symbol, date, close, ROW_NUMBER() OVER (
             PARTITION BY symbol ORDER BY date DESC, ingested_at DESC) rn
           FROM prices_eod WHERE symbol IN ({marks})
             AND date <= CAST(? AS DATE) AND date > CAST(? AS DATE) - INTERVAL 10 DAY
-        ) WHERE rn = 1""", [*tickers, as_of, as_of]).df()
+            AND ingested_at <= CAST(? AS TIMESTAMPTZ)
+        ) WHERE rn = 1""", [*tickers, as_of, as_of, cutoff]).df()
     # The latest period's share count, with the net income and diluted EPS
     # the same filing gave for it.
     tags = [*scorecard.TAGS["shares"], "NetIncomeLoss", "EarningsPerShareDiluted"]
@@ -250,8 +253,9 @@ def market_values(as_of: str, tickers: list[str]) -> dict[str, dict]:
           FROM fundamentals WHERE symbol IN ({marks})
             AND tag IN ({','.join('?' * len(tags))})
             AND filed_at <= CAST(? AS TIMESTAMP)
+            AND ingested_at <= CAST(? AS TIMESTAMPTZ)
             AND date_diff('day', period_start, period_end) BETWEEN 80 AND 380
-        ) WHERE rn = 1""", [*tickers, *tags, as_of]).df()
+        ) WHERE rn = 1""", [*tickers, *tags, as_of, cutoff]).df()
     sh = {}
     for sym, r in rows.groupby("symbol"):
         counts = r[r["tag"].isin(scorecard.TAGS["shares"])]
@@ -267,7 +271,8 @@ def market_values(as_of: str, tickers: list[str]) -> dict[str, dict]:
         sh[sym] = {"value": checked_shares(latest["value"], same), "filed_at": latest["filed_at"]}
     splits = conn.execute(f"""
         SELECT DISTINCT symbol, date, value FROM corporate_actions
-        WHERE kind = 'split' AND symbol IN ({marks})""", tickers).df()
+        WHERE kind = 'split' AND symbol IN ({marks})
+          AND ingested_at <= CAST(? AS TIMESTAMPTZ)""", [*tickers, cutoff]).df()
     out = {}
     for _, p in px.iterrows():
         if p["symbol"] not in sh:

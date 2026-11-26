@@ -83,14 +83,16 @@ def rebalance_dates(last_price: str) -> list[str]:
             if pd.Timestamp(f"{y + 1}-{REBALANCE}") <= last]
 
 
-def monthly_returns(tickers: list[str]) -> pd.DataFrame:
+def monthly_returns(tickers: list[str], known_by: str | None = None) -> pd.DataFrame:
     """Month x ticker total returns: month-end close plus the month's
     dividends over last month-end's close. Prices and dividends are both
-    in today's share units."""
+    in today's share units. With known_by (a timestamp), only rows ingested
+    by then are read, so a past decision can be rebuilt exactly."""
     conn = duckdb.connect()
     for table in ("prices_eod", "corporate_actions"):
         pricer._store(conn, table)
     marks = ",".join("?" * len(tickers))
+    cutoff = known_by or "9999-12-31"
     # One close per day, from the latest download: the source re-adjusts a
     # whole history after a split or spin-off, and mixing two downloads mixes
     # two sets of units (Corteva's 2026 history differs by a factor of ~6.7).
@@ -98,16 +100,18 @@ def monthly_returns(tickers: list[str]) -> pd.DataFrame:
         SELECT symbol, date_trunc('month', date) AS month, arg_max(close, date) AS close FROM (
           SELECT symbol, date, close, ROW_NUMBER() OVER (
             PARTITION BY symbol, date ORDER BY ingested_at DESC) AS rn
-          FROM prices_eod WHERE symbol IN ({marks}))
+          FROM prices_eod WHERE symbol IN ({marks})
+            AND ingested_at <= CAST(? AS TIMESTAMPTZ))
         WHERE rn = 1
-        GROUP BY 1, 2""", tickers).df()
+        GROUP BY 1, 2""", [*tickers, cutoff]).df()
     divs = conn.execute(f"""
         SELECT symbol, date_trunc('month', date) AS month, sum(value) AS dividend FROM (
           SELECT symbol, date, value, ROW_NUMBER() OVER (
             PARTITION BY symbol, date ORDER BY ingested_at DESC) AS rn
-          FROM corporate_actions WHERE kind = 'dividend' AND symbol IN ({marks}))
+          FROM corporate_actions WHERE kind = 'dividend' AND symbol IN ({marks})
+            AND ingested_at <= CAST(? AS TIMESTAMPTZ))
         WHERE rn = 1
-        GROUP BY 1, 2""", tickers).df()
+        GROUP BY 1, 2""", [*tickers, cutoff]).df()
     close = closes.pivot(index="month", columns="symbol", values="close").sort_index()
     div = divs.pivot(index="month", columns="symbol", values="dividend").reindex_like(close).fillna(0)
     return (close + div) / close.shift(1) - 1
