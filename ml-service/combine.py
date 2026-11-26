@@ -106,7 +106,9 @@ def book(styles: dict[str, pd.DataFrame], vol: dict, adv: dict, etfs: set[str],
     before: dict[str, float] = {}
     rows = []
     for i, month in enumerate(ret.index):
-        window = ret.iloc[max(0, i - LOOKBACK):i]          # the 36 months before this one
+        # The 36 earned months before this one; the month just before the
+        # live one is decided but not yet earned, so it is left out.
+        window = ret.iloc[:i].dropna(how="all").tail(LOOKBACK)
         w = style_weights(window)
         w = {n: v for n, v in w.items() if isinstance(pos[n].get(month), dict)}  # held this month
         if not w:

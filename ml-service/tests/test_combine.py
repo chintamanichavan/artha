@@ -68,7 +68,7 @@ def test_book_joins_after_36_months_and_charges_trading_and_financing():
 def test_the_live_month_has_positions_but_no_return_yet():
     n = 40
     rng = np.random.default_rng(3)
-    returns = list(rng.normal(0.005, 0.02, n - 1)) + [np.nan]     # last month not earned yet
+    returns = list(rng.normal(0.005, 0.02, n - 2)) + [np.nan, np.nan]   # last two not earned yet
     a = _style("value", returns, [{"A": 0.5, "B": -0.5}] * n)
     out = combine.book({"value": a}, {}, {}, etfs=set(), sizes=(100_000,))
     live = out.iloc[-1]
