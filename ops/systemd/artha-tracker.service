@@ -5,6 +5,6 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/code/news-bias-app/ml-service
-ExecStart=%h/code/news-bias-app/ml-service/.venv/bin/python -W ignore tracker.py
+WorkingDirectory=%h/code/artha/ml-service
+ExecStart=%h/code/artha/ml-service/.venv/bin/python -W ignore tracker.py
 TimeoutStartSec=3600

@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The dev server builds into its own folder (NEXT_DIST_DIR=.next-dev in
+  // artha-dev.service), so it never overwrites the production build.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   images: {
     remotePatterns: [{ protocol: 'https', hostname: '**' }],
   },

@@ -9,7 +9,7 @@ COPY *.py ./
 # sources.json ships with the image; the db lives on the mounted volume
 COPY data/sources.json /app/seed/sources.json
 
-ENV ARTHA_DB_PATH=/app/data/news_bias.db
+ENV ARTHA_DB_PATH=/app/data/artha.db
 VOLUME /app/data
 
 # The feed manager reads data/sources.json — copy the seed in if the volume

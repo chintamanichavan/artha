@@ -17,7 +17,7 @@ To redraw every size, from this directory:
     r --out $W/app/apple-icon.png --size 180 --shape bleed
     r --out $W/public/icon-maskable-512.png --size 512 --shape bleed --glyph 0.42
 
-Then `systemctl --user restart news-bias-web` to rebuild and serve them.
+Then `systemctl --user restart artha-web` to rebuild and serve them.
 
 ## Loading animation
 

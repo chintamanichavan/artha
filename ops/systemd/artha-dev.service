@@ -1,0 +1,17 @@
+[Unit]
+Description=Artha web dev server (Next.js :3002)
+After=network-online.target artha-ml.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/code/artha/frontend
+Environment=PATH=%h/.local/share/fnm/aliases/default/bin:%h/.local/bin:%h/.npm-global/bin:/usr/local/bin:/usr/bin:/bin
+# Its own build folder, so it can run beside artha-web's production build.
+Environment=NEXT_DIST_DIR=.next-dev
+ExecStart=%h/.npm-global/bin/pnpm dev -p 3002
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

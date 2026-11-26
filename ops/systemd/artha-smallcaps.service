@@ -3,6 +3,6 @@ Description=Monthly small-cap screen: refresh SEC bulk data, write and commit th
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/code/news-bias-app/ml-service
-ExecStart=%h/code/news-bias-app/ml-service/.venv/bin/python -W ignore smallcaps.py
+WorkingDirectory=%h/code/artha/ml-service
+ExecStart=%h/code/artha/ml-service/.venv/bin/python -W ignore smallcaps.py
 TimeoutStartSec=7200

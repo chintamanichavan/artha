@@ -3,6 +3,6 @@ Description=Weekly options snapshot for the forward record (options.py)
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/code/news-bias-app/ml-service
-ExecStart=%h/code/news-bias-app/ml-service/.venv/bin/python -W ignore options.py
+WorkingDirectory=%h/code/artha/ml-service
+ExecStart=%h/code/artha/ml-service/.venv/bin/python -W ignore options.py
 TimeoutStartSec=3600

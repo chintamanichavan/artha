@@ -4,16 +4,19 @@ Artha already runs under **user systemd units** that predate this directory,
 installed at `~/.config/systemd/user/` (that is the source of truth, not this
 folder):
 
-- `news-bias-ml.service` — uvicorn on :8421, `Restart=always`. This is why a
+- `artha-ml.service` — uvicorn on :8421, `Restart=always`. This is why a
   manually killed ML service "comes back": systemd respawns it in seconds.
   Never start a second copy with `nohup`; use
-  `systemctl --user restart news-bias-ml`.
-- `news-bias-web.service` — **production** Next.js on :4321. `ExecStartPre`
-  runs `pnpm build`, so a restart always serves the current working tree
-  (never restart it while a dev server is mid-build — concurrent builds
-  corrupt `.next`).
+  `systemctl --user restart artha-ml`.
+- `artha-web.service` — **production** Next.js on :4321. `ExecStartPre`
+  runs `pnpm build`, so a restart always serves the current working tree.
+- `artha-dev.service` — the dev server (`pnpm dev -p 3002`),
+  `Restart=always`. It sets `NEXT_DIST_DIR=.next-dev`, so it builds into its
+  own folder and can run beside the production build. Installed as a copy of
+  `ops/systemd/artha-dev.service`. Use
+  `systemctl --user restart artha-dev`, never a second `pnpm dev`.
 
-The dev server (`pnpm dev -p 3002`) is *not* unit-managed. Tailscale routing:
+Tailscale routing:
 the root `https://kaunteya.tail78af30.ts.net` proxies to :3002 (dev), and
 :8445 proxies to :4321 (production).
 
