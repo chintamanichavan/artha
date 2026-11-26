@@ -34,7 +34,14 @@ import pit
 UA = {"User-Agent": "Artha Research research@artha.app"}
 
 FRED_SERIES = ["DGS10", "DGS2", "T10Y2Y", "CPIAUCSL", "UNRATE", "FEDFUNDS",
-               "DTWEXBGS", "DCOILWTICO", "VIXCLS", "T10YIE"]
+               "DTWEXBGS", "DCOILWTICO", "VIXCLS", "T10YIE",
+               "DTB4WK"]  # 4-week T-bill: the factor book's cash rate
+
+# The factor book's trend universe: liquid ETFs across stocks, bonds, credit,
+# commodities and currencies. Very calm funds (short Treasuries) are left out:
+# sized to 40% volatility they would need extreme leverage.
+TREND_ETFS = ("SPY", "IWM", "EFA", "EEM", "TLT", "IEF", "TIP", "LQD", "HYG",
+              "GLD", "SLV", "DBC", "USO", "UUP", "FXE", "FXY")
 
 GDELT_THEMES = ("ECON_", "MARKET", "OIL", "INFLATION", "CENTRALBANK",
                 "NATURAL_DISASTER", "TRADE_")
@@ -56,10 +63,11 @@ def default_symbols(n: int = 100) -> list[str]:
     for r in rows:
         if r[0].isalpha() and r[0] not in syms:
             syms.append(r[0])
-    for etf in ("SPY", "QQQ", "TLT"):
+    syms = syms[: n + 20]
+    for etf in ("SPY", "QQQ", "TLT") + TREND_ETFS:
         if etf not in syms:
             syms.append(etf)
-    return syms[: n + 23]
+    return syms
 
 
 # ── Stooq ────────────────────────────────────────────────────────────────────
