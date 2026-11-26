@@ -65,7 +65,8 @@ def _corr(x: np.ndarray, y: np.ndarray, least: int) -> np.ndarray:
     xs, ys = np.where(both, x, 0.0), np.where(both, y[:, None], 0.0)
     mx, my = xs.sum(0) / np.maximum(n, 1), ys.sum(0) / np.maximum(n, 1)
     dx, dy = np.where(both, x - mx, 0.0), np.where(both, y[:, None] - my, 0.0)
-    r = (dx * dy).sum(0) / np.sqrt((dx * dx).sum(0) * (dy * dy).sum(0))
+    with np.errstate(invalid="ignore", divide="ignore"):   # no shared days: masked below
+        r = (dx * dy).sum(0) / np.sqrt((dx * dx).sum(0) * (dy * dy).sum(0))
     return np.where(n >= least, r, np.nan)
 
 
