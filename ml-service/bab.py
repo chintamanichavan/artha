@@ -24,6 +24,15 @@ least 0.6 with AQR's US BAB factor. First run: 0.58 over 2008-01 to 2026-08
 (Sharpe -0.01 against AQR's 0.41). Missed, so BAB stays out of the book
 until the miss is understood. AQR's US factor ranks all US stocks, mostly
 small ones; this one ranks only the S&P 500.
+
+Diagnosis (2026-11-25): the book is not market-neutral after the fact.
+Regressed on AQR's US market factor, its beta is -0.36 (AQR's BAB: -0.04).
+Shrinking toward 1 squeezes the spread: the legs' shrunk betas average 0.80
+and 1.32, unshrunk about 0.67 and 1.53, so the long leg's $1.25 carries 0.83
+of market and the short leg's $0.76 carries 1.16: a net -0.33. Shrinkage
+suits AQR's mostly small, noisy stocks; five-year betas of S&P names are
+steadier. Survivor bias is not the cause: the gap does not narrow after
+2016. Removing or changing the shrinkage would be a second recorded trial.
 """
 
 from collections.abc import Callable
