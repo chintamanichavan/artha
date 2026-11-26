@@ -31,11 +31,20 @@ def store(tmp_path, monkeypatch):
 def test_coverage_counts_members_priced_in_the_week_before(store):
     rows = coverage.coverage(store, ["2010-06-30", "2020-06-30"])
     assert rows == [
-        {"date": "2010-06-30", "members": 2, "priced": 2, "share": 1.0},
-        {"date": "2020-06-30", "members": 4, "priced": 2, "share": 0.5},
+        {"date": "2010-06-30", "members": 2, "priced": 2, "other_company": 0, "share": 1.0},
+        {"date": "2020-06-30", "members": 4, "priced": 2, "other_company": 0, "share": 0.5},
     ]
+
+
+def test_prices_of_another_company_are_not_counted(store):
+    class Names:
+        def prices_belong(self, ticker, day):
+            return ticker != "DEAD"
+
+    rows = coverage.coverage(store, ["2010-06-30"], Names())
+    assert rows[0]["priced"] == 1 and rows[0]["other_company"] == 1
 
 
 def test_table_prints_one_line_per_day(store):
     text = coverage.table(coverage.coverage(store, ["2020-06-30"]))
-    assert text.splitlines()[1] == "2020-06-30        4       2    50%"
+    assert text.splitlines()[1] == "2020-06-30        4       2          0    50%"

@@ -24,26 +24,34 @@ def priced(conn, day: str, symbols: list[str]) -> set[str]:
     return {r[0] for r in rows}
 
 
-def coverage(conn, days: list[str]) -> list[dict]:
-    """For each day: S&P members, how many have a price, and the share."""
+def coverage(conn, days: list[str], names=None) -> list[dict]:
+    """For each day: S&P members, how many have a price, and the share.
+    With names (an identity.Map), prices that belong to another company
+    are not counted; how many is in 'other_company'."""
     out = []
     for day in days:
         members = [scorecard.sec_ticker(t) for t in scorecard.members(day)]
         seen = priced(conn, day, members)
-        out.append({"date": day, "members": len(members), "priced": len(seen),
-                    "share": len(seen) / len(members)})
+        wrong = set()
+        if names is not None:
+            wrong = {t for t in seen if not names.prices_belong(t, dt.date.fromisoformat(day))}
+        good = len(seen) - len(wrong)
+        out.append({"date": day, "members": len(members), "priced": good,
+                    "other_company": len(wrong), "share": good / len(members)})
     return out
 
 
 def table(rows: list[dict]) -> str:
     """The coverage rows as a small text table."""
-    lines = ["date        members  priced  share"]
-    lines += [f"{r['date']}  {r['members']:7d}  {r['priced']:6d}  {r['share']:5.0%}" for r in rows]
+    lines = ["date        members  priced  other co.  share"]
+    lines += [f"{r['date']}  {r['members']:7d}  {r['priced']:6d}  {r['other_company']:9d}  {r['share']:5.0%}"
+              for r in rows]
     return "\n".join(lines)
 
 
 if __name__ == "__main__":
+    import identity
     import pit
 
     days = [f"{y}-06-30" for y in range(2005, dt.date.today().year + 1)]
-    print(table(coverage(pit.connect(), days)))
+    print(table(coverage(pit.connect(), days, identity.Map(identity.history()))))
