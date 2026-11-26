@@ -74,8 +74,10 @@ def test_book_averages_positions_and_reports_each_class():
     b = tsmom.book(data)
     assert list(b.columns[:5]) == ["decided", "month", "tsmom", "n", "gross"]
     assert (b["n"] == 2).all()
-    assert (b["tsmom"] > 0).all()            # both trends carry on, long and short
-    assert b["tsmom_EQ"].notna().all() and b["tsmom_FI"].notna().all()
+    done = b[b["tsmom"].notna()]
+    assert (done["tsmom"] > 0).all()         # both trends carry on, long and short
+    assert b["decided"].iloc[-1] == "2022-03-31" and b["tsmom"].isna().sum() == 2
+    assert done["tsmom_EQ"].notna().all() and done["tsmom_FI"].notna().all()
     assert b["tsmom_CM"].isna().all()
     assert b["month"].iloc[0] == "202102"     # first decision a year after the start
 

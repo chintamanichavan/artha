@@ -62,6 +62,18 @@ def test_book_joins_after_36_months_and_charges_trading_and_financing():
     assert second["cost_100000"] < first["cost_100000"]        # only re-sizing after the build
     assert first["financing"] == pytest.approx((0.01 * first["long"] + 0.005 * first["short"]) / 12)
     assert first["net_100000"] == pytest.approx(first["gross_return"] - first["financing"] - first["cost_100000"])
+    assert set(first["positions"]) == {"A", "B", "C"} and sum(first["weights"].values()) == pytest.approx(1.0)
+
+
+def test_the_live_month_has_positions_but_no_return_yet():
+    n = 40
+    rng = np.random.default_rng(3)
+    returns = list(rng.normal(0.005, 0.02, n - 1)) + [np.nan]     # last month not earned yet
+    a = _style("value", returns, [{"A": 0.5, "B": -0.5}] * n)
+    out = combine.book({"value": a}, {}, {}, etfs=set(), sizes=(100_000,))
+    live = out.iloc[-1]
+    assert np.isnan(live["gross_return"]) and np.isnan(live["net_100000"])
+    assert live["positions"]["A"] > 0 > live["positions"]["B"]
 
 
 def test_stats_on_a_steady_series():

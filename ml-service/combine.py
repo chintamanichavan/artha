@@ -124,7 +124,8 @@ def book(styles: dict[str, pd.DataFrame], vol: dict, adv: dict, etfs: set[str],
         day = decided[month]
         row = {"month": month, "styles": "+".join(sorted(w)), "leverage": lev,
                "long": long, "short": short, "turnover": sum(abs(v) for v in change.values()),
-               "gross_return": gross_ret, "financing": financing}
+               "gross_return": gross_ret, "financing": financing,
+               "weights": dict(w), "positions": x}
         for size in sizes:
             c = trade_cost(change, size, vol.get(day, {}), adv.get(day, {}), etfs)
             row[f"cost_{size}"] = c

@@ -31,7 +31,7 @@ import identity
 import momentum
 import pricer
 import scorecard
-from marketdata import hold, load, month_ends
+from marketdata import hold, load, month_ends, schedule
 
 TAG = "StockholdersEquity"
 
@@ -82,19 +82,21 @@ def book(data: dict, members: Callable[[str], list[str]], names, filings: pd.Dat
     days = data["close"].index
     ends = month_ends(days)
     rows = []
-    for i in range(len(ends) - 1):
-        d, nxt = ends[i], ends[i + 1]
-        after_d, after_nxt = days[days > d], days[days > nxt]
-        if not len(after_d) or not len(after_nxt):
+    for i in range(len(ends)):
+        sched = schedule(days, ends, i)
+        if sched is None:
             break
-        entry, exit_ = after_d[0], after_nxt[0]
+        entry, exit_, month = sched
+        d = ends[i]
         today = members(d.date().isoformat())
         w = decide(data, d, today, names, filings, shares)
         if not w:
             continue
-        r = {s: hold(data, s, entry, exit_) for s in w}
-        rows.append({"decided": d.date().isoformat(), "month": nxt.strftime("%Y%m"),
-                     "value": float(sum(w[s] * r[s] for s in w if not np.isnan(r[s]))),
+        ret = np.nan                       # the live month: decided, not yet earned
+        if exit_ is not None:
+            r = {s: hold(data, s, entry, exit_) for s in w}
+            ret = float(sum(w[s] * r[s] for s in w if not np.isnan(r[s])))
+        rows.append({"decided": d.date().isoformat(), "month": month, "value": ret,
                      "n": len(w), "members": len(today), "positions": w})
     return pd.DataFrame(rows)
 

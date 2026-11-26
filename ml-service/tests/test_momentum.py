@@ -83,7 +83,9 @@ def test_book_earns_when_trends_carry_on():
     data = _data({"W": _price(0.002), "L": _price(-0.002), "M": _price(0.0)})
     b = momentum.book(data, lambda day: ["W", "L", "M"], Names())
     assert list(b.columns) == ["decided", "month", "momentum", "n", "members", "positions"]
-    assert (b["momentum"] > 0).all() and (b["n"] == 3).all()
+    done = b[b["momentum"].notna()]
+    assert (done["momentum"] > 0).all() and (b["n"] == 3).all()
+    assert b["momentum"].isna().sum() == 2 and b["decided"].iloc[-1] == "2022-03-31"
     assert b["month"].iloc[0] == "202102"
 
 

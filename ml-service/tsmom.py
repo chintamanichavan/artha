@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 
 import pit_ingest
-from marketdata import cash, daily_returns, growth, hold, load, month_ends
+from marketdata import cash, daily_returns, growth, hold, load, month_ends, schedule
 
 TARGET = 0.40       # annual volatility per position (MOP eq. 5)
 CAP = 5.0           # most money per position, times the book; fixed before any test
@@ -72,14 +72,24 @@ def book(data: dict[str, pd.DataFrame], cap: float = CAP) -> pd.DataFrame:
     ends = month_ends(days)
     asset_class = {s: c for c, syms in CLASSES.items() for s in syms}
     rows = []
-    for i in range(LOOKBACK, len(ends) - 1):
-        d, past, nxt = ends[i], ends[i - LOOKBACK], ends[i + 1]
-        after_d, after_nxt = days[days > d], days[days > nxt]
-        if not len(after_d) or not len(after_nxt):
+    for i in range(LOOKBACK, len(ends)):
+        sched = schedule(days, ends, i)
+        if sched is None:
             break
-        entry, exit_ = after_d[0], after_nxt[0]
-        rf = cash(data["tbill"], entry, exit_)
+        entry, exit_, month = sched
+        d, past = ends[i], ends[i - LOOKBACK]
         weights = decide(data, past, d, cap)
+        if not weights:
+            continue
+        row = {"decided": d.date().isoformat(), "month": month}
+        if exit_ is None:          # the live month: decided, not yet earned
+            row.update({"tsmom": np.nan, "n": len(weights),
+                        "gross": float(np.mean([abs(w) for w in weights.values()]))})
+            row.update({f"tsmom_{c}": np.nan for c in CLASSES})
+            row["positions"] = {s: w / len(weights) for s, w in weights.items()}
+            rows.append(row)
+            continue
+        rf = cash(data["tbill"], entry, exit_)
         held, by_class = {}, {c: [] for c in CLASSES}
         for s, w in weights.items():
             r = hold(data, s, entry, exit_)
@@ -90,9 +100,8 @@ def book(data: dict[str, pd.DataFrame], cap: float = CAP) -> pd.DataFrame:
                 by_class[asset_class[s]].append(held[s])
         if not held:
             continue
-        row = {"decided": d.date().isoformat(), "month": nxt.strftime("%Y%m"),
-               "tsmom": float(np.mean(list(held.values()))), "n": len(held),
-               "gross": float(np.mean([abs(weights[s]) for s in held]))}
+        row.update({"tsmom": float(np.mean(list(held.values()))), "n": len(held),
+                    "gross": float(np.mean([abs(weights[s]) for s in held]))})
         for c, rs in by_class.items():
             row[f"tsmom_{c}"] = float(np.mean(rs)) if rs else np.nan
         # Dollars per $1 of the style's capital: the book is the average.

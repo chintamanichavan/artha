@@ -90,3 +90,26 @@ def hold(data: dict, s: str, entry: pd.Timestamp, exit_: pd.Timestamp) -> float:
         end = last.iloc[-1]
     paid = div[(div.index > entry) & (div.index <= exit_)].sum()
     return float((end + paid) / start - 1)
+
+
+def is_month_end(d: pd.Timestamp) -> bool:
+    """Whether d is the last business day of its calendar month."""
+    return d == pd.offsets.BMonthEnd().rollforward(d)
+
+
+def schedule(days: pd.DatetimeIndex, ends: list[pd.Timestamp], i: int):
+    """(entry, exit, month) for the decision at month-end ends[i]: bought at
+    the open of the next trading day, sold at the open after the next
+    month-end, earning month `month` (YYYYMM). Entry and exit are None while
+    those days have not come yet: the live month. None when ends[i] is the
+    last day of the data but not the end of its month (a month in progress)."""
+    d = ends[i]
+    if i == len(ends) - 1 and not is_month_end(d):
+        return None
+    after_d = days[days > d]
+    entry = after_d[0] if len(after_d) else None
+    exit_ = None
+    if i + 1 < len(ends):
+        after_nxt = days[days > ends[i + 1]]
+        exit_ = after_nxt[0] if len(after_nxt) else None
+    return entry, exit_, (d + pd.offsets.MonthBegin(1)).strftime("%Y%m")

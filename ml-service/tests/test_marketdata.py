@@ -28,3 +28,13 @@ def test_month_ends_are_the_last_trading_day_of_each_month():
     days = pd.bdate_range("2021-01-25", "2021-03-03")
     assert [d.date().isoformat() for d in marketdata.month_ends(days)] == \
         ["2021-01-29", "2021-02-26", "2021-03-03"]
+
+
+def test_schedule_marks_the_live_month_and_skips_a_month_in_progress():
+    days = pd.bdate_range("2021-01-04", "2021-03-31")
+    ends = marketdata.month_ends(days)                  # Jan 29, Feb 26, Mar 31
+    assert marketdata.schedule(days, ends, 0) == (pd.Timestamp("2021-02-01"), pd.Timestamp("2021-03-01"), "202102")
+    assert marketdata.schedule(days, ends, 1) == (pd.Timestamp("2021-03-01"), None, "202103")
+    assert marketdata.schedule(days, ends, 2) == (None, None, "202104")     # decided, live
+    part = pd.bdate_range("2021-01-04", "2021-03-25")
+    assert marketdata.schedule(part, marketdata.month_ends(part), 2) is None  # March not over

@@ -70,7 +70,12 @@ def test_book_earns_when_cheap_stocks_rise():
     f = _filings([("CHEAP", "2019-12-31", "2020-02-01", 300.0), ("DEAR", "2019-12-31", "2020-02-01", 20.0)])
     b = value.book(_data({"CHEAP": rising, "DEAR": falling}), lambda day: ["CHEAP", "DEAR"], Names(), f, _shares)
     assert list(b.columns) == ["decided", "month", "value", "n", "members", "positions"]
-    assert (b["value"] > 0).all()
+    done, open_ = b[b["value"].notna()], b[b["value"].isna()]
+    assert (done["value"] > 0).all()
+    # Data end 30 June: May's position is sold at the 1 July open, June's is
+    # live. Both are decided, neither earned yet.
+    assert open_["decided"].tolist() == ["2021-05-31", "2021-06-30"]
+    assert open_["positions"].iloc[-1] == {"CHEAP": 1.0, "DEAR": -1.0}
     assert b["month"].iloc[0] == "202003"       # first month-end after the first filing
 
 
